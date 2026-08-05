@@ -193,7 +193,7 @@ class SessionFeedback(Base):
     completed = Column(Boolean, default=False)
     overall_rating = Column(Integer, nullable=True)  # 1-5
     notes = Column(Text, nullable=True)
-    exercises_completed = Column(String(36), nullable=True)  # Store as JSON string or comma-separated
+    exercises_completed = Column(Text, nullable=True)  # Store as JSON string or comma-separated list of exercise IDs
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
     updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc), nullable=False)
 
@@ -244,6 +244,7 @@ class SharedSession(Base):
 
     # Indexes
     __table_args__ = (
+        Index('idx_shared_sessions_session', 'session_id'),
         Index('idx_shared_sessions_shared_with', 'shared_with_id'),
     )
 
