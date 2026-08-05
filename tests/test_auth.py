@@ -235,8 +235,11 @@ class TestSupabaseAuthClass:
         mock_user.user_metadata = {'name': 'Test User'}
         mock_user.created_at = '2026-08-05T10:00:00Z'
 
+        mock_response = Mock()
+        mock_response.user = mock_user
+
         mock_client = Mock()
-        mock_client.auth.get_user.return_value = mock_user
+        mock_client.auth.get_user.return_value = mock_response
         mock_create_client.return_value = mock_client
 
         with patch('app.auth.get_config') as mock_config:
