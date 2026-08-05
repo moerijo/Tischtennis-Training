@@ -1,219 +1,380 @@
-# Tischtennis-Training Scraper
+# Tischtennis-Training Web-App
 
-Ein modulares Python-Skript zum Sammeln von Tischtennis-Trainingsinhalten aus Web-Portalen, YouTube-Kanälen und PDFs in ein strukturiertes, durchsuchbares Wissensarchiv.
+Eine KI-gestützte Web-Anwendung für Tischtennis-Trainer zum Erstellen, Verwalten und Ausführen von strukturierten 60-Minuten-Trainingssessions.
 
 ## Features
 
-- **Multi-Source Scraping**: Web-Portale, YouTube (inkl. Transkripte), PDFs
-- **Intelligente Deduplication**: URL + Content-Hash basiert
-- **Auto-Kategorisierung**: Trainingsphasen, Techniken, Schwierigkeitsgrad
-- **Hybrid Storage**: Markdown (lesbar) + JSON (strukturiert)
-- **Incremental Updates**: Nur neue Inhalte hinzufügen
-- **CLI Interface**: Scrape, Search, Stats, Export
-- **Error Resilience**: Fehler in einer Quelle stoppen nicht den ganzen Prozess
+### 🎯 Session-Generierung
+- **Rule-Based Generator**: Automatische Generierung von Trainingssessions basierend auf Schwierigkeit und Fokus-Techniken
+- **AI-Powered Generator**: Intelligente Session-Generierung mit Claude, GPT-4 oder Google Gemini
+- **Multi-Provider Support**: Unterstützt Anthropic Claude, OpenAI GPT-4, und Google Gemini APIs
+- **Graceful Fallback**: Automatischer Fallback zu Rule-Based wenn AI fehlschlägt
 
-## Installation
+### 📋 Session Management
+- Erstelle, bearbeite, lösche und teile Trainingssessions
+- Vollständige CRUD-Operationen über REST API
+- Session-Feedback und Durchführungs-Tracking
+- Template-Support für wiederholbare Sessions
 
-### Voraussetzungen
+### 🔐 Sicherheit
+- Supabase Authentication mit JWT
+- Verschlüsselte API Key Storage (Fernet Encryption)
+- Trainer-Isolation (jeder Trainer sieht nur seine eigenen Sessions)
+- Keine unverschlüsselten Secrets in Logs
+
+### 🎨 Benutzeroberfläche
+- Dark Mode Design (kein Light Mode)
+- Responsive Layout (Mobile + Desktop)
+- Alpine.js für interaktive Komponenten
+- Keine externen CDNs (alles inline)
+
+### 📊 Trainings-Struktur
+Alle Sessions folgen einer 60-Minuten-Struktur:
+- **Aufwärmen**: 10 Minuten (Kondition, Ballkontrolle)
+- **Technik**: 25 Minuten (Schlagtechniken, Aufschlag)
+- **Systemübungen**: 20 Minuten (Spielsituationen, Taktik)
+- **Abwärmen**: 5 Minuten (Cool-Down, Dehnung)
+
+## Tech Stack
+
+### Backend
+- **Framework**: Flask 3.0 (Python 3.11+)
+- **Database**: PostgreSQL via Supabase
+- **ORM**: SQLAlchemy 2.0
+- **Auth**: Supabase JWT + Custom Decorator
+- **AI Integration**: Anthropic SDK, OpenAI SDK, Google Generative AI
+
+### Frontend
+- **Template Engine**: Jinja2
+- **Interactivity**: Alpine.js 3.0
+- **Styling**: Inline CSS (Dark Mode)
+- **No Build Step**: Direct HTML/CSS/JS delivery
+
+### Deployment
 - Python 3.11+
-- [uv](https://astral.sh/blog/uv) Package Manager
-
-### Setup
-
-```bash
-# Clone/navigate to project
-cd Tischtennis-Training
-
-# Install dependencies mit uv
-uv sync
-
-# Verify installation
-uv run python cli.py --help
-```
+- PostgreSQL Database
+- Supabase Hosting (Free Tier Compatible)
+- No Docker required
 
 ## Quick Start
 
-### 1. Scrape aller Quellen
+### 1. Installation
 
 ```bash
-uv run python cli.py scrape --all
+# Clone repository
+git clone https://github.com/moerijo/Tischtennis-Training.git
+cd Tischtennis-Training
+
+# Create virtual environment
+python -m venv venv
+source venv/bin/activate  # On Windows: venv\Scripts\activate
+
+# Install dependencies
+pip install -r requirements.txt
 ```
 
-Dies wird:
-- Alle Quellen in `quellen.json` durchlaufen
-- Inhalte extrahieren
-- Duplikate prüfen
-- In `data/archive/` speichern
-- Einen JSON-Index aufbauen
-
-### 2. Archiv durchsuchen
+### 2. Konfiguration
 
 ```bash
-# Nach Keyword suchen
-uv run python cli.py search --query "Aufschlag"
+# Copy environment template
+cp .env.example .env
 
-# Nach Technik filtern
-uv run python cli.py search --technik "Aufschlag"
-
-# Statistiken anzeigen
-uv run python cli.py stats
+# Edit .env with your values:
+# - SUPABASE_URL, SUPABASE_KEY (create free account at supabase.io)
+# - ENCRYPTION_KEY (generate: python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())")
+# - AI API Keys (optional, for AI features)
 ```
 
-## Architektur
+### 3. Database Setup
 
-```
-Input (quellen.json)
-    ↓
-Extractors (web, youtube, pdf)
-    ↓
-Processor (kategorisierung, anreicherung)
-    ↓
-Deduplicator (url + content hash)
-    ↓
-Storage (markdown + json index)
-    ↓
-Output (data/archive/)
+```bash
+# Create tables
+flask db init
+
+# Verify connection
+python -c "from app.db import SupabaseDB; db = SupabaseDB(); print('Connected!' if db.test_connection() else 'Failed')"
 ```
 
-## Konfiguration
+### 4. Run Development Server
 
-Bearbeite `config.yaml`:
+```bash
+python app/app.py
 
-```yaml
-scraper:
-  delay_between_requests: 3       # Sekunden zwischen Requests
-  request_jitter: 1               # Zufälliger Jitter
-  youtube:
-    download_transcripts: true    # YouTube Transkripte holen?
-
-logging:
-  level: "INFO"                   # DEBUG, INFO, WARNING, ERROR
-  console_output: true
+# Server starts on http://localhost:5000
 ```
 
-## Datenformat
+### 5. First Login
 
-### Markdown + YAML Frontmatter
+1. Navigate to `http://localhost:5000`
+2. Sign up with email/password
+3. Confirm email (check inbox)
+4. Login and access dashboard
 
-Jeder Inhalt wird als Markdown-Datei mit strukturiertem YAML-Frontmatter gespeichert:
+## API Documentation
 
-```markdown
----
-id: "aufschlag_rot_001"
-title: "Aufschlag mit Rotation"
-source: "Tischtennis Helden"
-categories:
-  trainingsphase: "Grundlagentraining"
-  technik: ["Aufschlag", "Rotation"]
-  schwierigkeit: "Anfänger"
-  trainingsart: "Video-Tutorial"
-tags: ["Spin", "Kontrolle"]
----
+See [docs/API.md](docs/API.md) for complete REST API reference.
 
-# Aufschlag mit Rotation
+### Key Endpoints
 
-Detaillierter Inhalt...
+```
+POST   /api/sessions/generate         Create Rule-Based session
+POST   /api/sessions/generate-ai      Create AI-powered session
+GET    /api/sessions                  List all sessions
+GET    /api/sessions/:id              Get session details
+PUT    /api/sessions/:id              Update session
+DELETE /api/sessions/:id              Delete session
+
+GET    /api/trainer/api-keys          List saved API keys
+POST   /api/trainer/api-keys          Save new API key
+DELETE /api/trainer/api-keys/:provider Delete API key
 ```
 
-### JSON Index
+## Configuration
 
-Zentral indexierter Zugriff in `data/archive/index.json`:
+### Environment Variables
 
+Required:
+```env
+FLASK_ENV=production
+FLASK_SECRET_KEY=your-secret-key-here
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_KEY=your-anon-key
+SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
+ENCRYPTION_KEY=your-fernet-encryption-key
+```
+
+Optional (AI Features):
+```env
+ANTHROPIC_API_KEY=sk-ant-...
+OPENAI_API_KEY=sk-...
+GOOGLE_API_KEY=your-google-key
+```
+
+### Global Constraints
+
+- **Session Duration**: Always 60 minutes (immutable)
+- **AI Timeout**: 30 seconds maximum per API call
+- **Archive Read-Only**: Exercise archive is read-only
+- **Dark Mode Only**: No light mode support
+- **No CDNs**: All resources are inline/local
+
+## Project Structure
+
+```
+Tischtennis-Training/
+├── app/
+│   ├── __init__.py              # Flask factory
+│   ├── app.py                   # Entry point
+│   ├── config.py                # Configuration (Dev/Prod/Test)
+│   ├── models.py                # SQLAlchemy ORM models
+│   ├── auth.py                  # Supabase authentication
+│   ├── db.py                    # Database connection
+│   ├── routes/
+│   │   ├── __init__.py
+│   │   ├── main.py              # Main routes (dashboard)
+│   │   └── sessions.py          # Session API endpoints
+│   ├── services/
+│   │   ├── __init__.py
+│   │   ├── exercise_loader.py   # Load exercises from archive
+│   │   ├── generator_service.py # Rule-based session generation
+│   │   ├── api_key_manager.py   # Encrypted API key storage
+│   │   └── ai_generator.py      # AI-powered session generation
+│   ├── templates/
+│   │   ├── base.html
+│   │   ├── dashboard.html
+│   │   └── components/
+│   │       └── ai_modal.html
+│   ├── static/
+│   │   └── js/
+│   │       ├── sessions.js
+│   │       └── ai_modal.js
+│   └── cli.py                   # Flask CLI commands
+├── tests/
+│   ├── test_auth.py
+│   ├── test_models.py
+│   ├── test_db.py
+│   ├── test_exercise_loader.py
+│   ├── test_generator_service.py
+│   ├── test_api_key_manager.py
+│   ├── test_ai_generator.py
+│   └── test_sessions_api.py
+├── data/
+│   ├── archive/
+│   │   └── index.json           # Exercise archive (30+ exercises)
+├── docs/
+│   ├── API.md                   # REST API documentation
+│   ├── SETUP.md                 # Detailed setup guide
+│   ├── USER_GUIDE.md            # Trainer user guide
+│   └── superpowers/
+│       ├── specs/               # Design specification
+│       └── plans/               # Implementation plan
+├── requirements.txt             # Python dependencies
+├── .env.example                 # Environment template
+└── README.md                    # This file
+```
+
+## Testing
+
+Run all tests:
+```bash
+pytest -v
+```
+
+Run specific test file:
+```bash
+pytest tests/test_sessions_api.py -v
+```
+
+Coverage:
+```bash
+pytest --cov=app --cov-report=html
+```
+
+**Test Coverage**: 193+ tests across 8 test modules
+- Auth (20 tests)
+- Models (21 tests)
+- Database (19 tests)
+- Exercise Loader (23 tests)
+- Session Generator (20 tests)
+- API Key Manager (26 tests)
+- AI Generator (32 tests)
+- Sessions API (32 tests)
+
+## Development
+
+### Adding New Exercises
+
+Edit `data/archive/index.json`:
 ```json
 {
-  "metadata": {
-    "total_items": 247,
-    "categories": {...}
+  "id": "ex-123",
+  "title": "Übungsname",
+  "categories": {
+    "schwierigkeit": "Anfänger",
+    "technik": ["Aufschlag", "Rückhand"]
   },
-  "items": [
-    {
-      "id": "aufschlag_rot_001",
-      "title": "Aufschlag mit Rotation",
-      "categories": {...},
-      ...
-    }
-  ]
+  "dauer_minuten": 5,
+  "quelle": "Trainer Name"
 }
 ```
 
-## Befehle
+### Adding New AI Provider
+
+1. Install SDK: `pip install provider-sdk`
+2. Implement in `app/services/ai_generator.py`:
+   ```python
+   def _call_newprovider(self, prompt, api_key):
+       # Implementation
+   ```
+3. Add to `PROVIDERS` dict
+4. Update tests
+
+### Database Migrations
 
 ```bash
-# Scraping
-uv run python cli.py scrape --all                    # Alle Quellen
-uv run python cli.py scrape --source "myTischtennis" # Einzelne Quelle
-uv run python cli.py update                          # Inkrementelles Update
+# Create migration
+alembic revision --autogenerate -m "description"
 
-# Suche
-uv run python cli.py search --query "Aufschlag"
-uv run python cli.py search --technik "Aufschlag"
-
-# Info
-uv run python cli.py stats
-uv run python cli.py check-duplicates
-
-# Optionen
-uv run python cli.py scrape --all --verbose         # Debug-Ausgabe
-uv run python cli.py scrape --all --dry-run         # Nicht speichern
+# Apply migration
+alembic upgrade head
 ```
 
-## Projektstruktur
+## Deployment
 
-```
-scraper/
-├── scraper.py          # Orchestrator
-├── processor.py        # Kategorisierung + Anreicherung
-├── deduplicator.py     # Duplikat-Erkennung
-├── storage.py          # Markdown + JSON Speicherung
-└── extractors/         # Quelle-spezifische Parser
-    ├── base_extractor.py
-    ├── web_portal.py   # HTML Parser
-    ├── youtube.py      # Video + Transkripte
-    └── pdf_handler.py  # PDF Extraktion
+### Supabase Setup (Free Tier)
 
-utils/
-├── logger.py           # Centralized Logging
-├── config.py           # Config Loader
-└── helpers.py          # Utility-Funktionen
+1. Create account at [supabase.io](https://supabase.io)
+2. Create new project
+3. Get credentials from Project Settings → API
+4. Create tables: `flask db init`
 
-data/
-├── sources/            # Transient Cache
-└── archive/            # Finales Wissensarchiv
-    ├── exercises/
-    ├── training-plans/
-    ├── index.json
-    └── duplicates.json
+### Production Environment
 
-cli.py                  # CLI Entry Point
-config.yaml             # Benutzerkonfiguration
-pyproject.toml          # Projekt Metadata + Dependencies
+```env
+FLASK_ENV=production
+FLASK_DEBUG=False
+SESSION_COOKIE_SECURE=True
+CORS_ORIGINS=https://your-domain.com
 ```
 
-## Entwicklung
+### Docker (Optional)
 
-### Tests laufen
+```dockerfile
+FROM python:3.11-slim
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install -r requirements.txt
+COPY . .
+CMD ["python", "app/app.py"]
+```
 
+## Troubleshooting
+
+### "ENCRYPTION_KEY environment variable is required"
+Generate and set encryption key:
 ```bash
-uv run pytest tests/ -v
+python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+# Copy output to .env ENCRYPTION_KEY
 ```
 
-### Logs
+### "Trainer does not exist"
+API Key Manager requires trainer to have created at least one session first.
 
-Logs werden in `logs/scraper_YYYY-MM-DD.log` geschrieben.
+### AI Timeout Issues
+Default timeout is 30 seconds. Check API rate limits or network.
 
-### Neue Quelle hinzufügen
+### Database Connection Failed
+Verify SUPABASE_URL and SUPABASE_KEY are correct.
 
-1. Quelle zu `quellen.json` hinzufügen
-2. Neuen Extractor schreiben (erbt von `BaseExtractor`)
-3. In `scraper.py` registrieren
+## Performance
 
-## Zukünftige Features
+- **Session Generation**: < 1 second (rule-based), < 30 seconds (AI)
+- **Database Queries**: Optimized with indexes on trainer_id, session_id, provider
+- **Frontend**: No build step, instant page loads
+- **Caching**: Exercise loader caches at runtime
 
-- Web-Interface zum Durchsuchen
-- RAG-Integration für KI-Trainingsempfehlungen
-- Change-Detection (nur geänderte Artikel re-scrapen)
-- SQLite-Indexierung für große Archive (>1000 Items)
+## Security Considerations
 
-## Lizenz
+- ✅ API Keys encrypted with Fernet (AES)
+- ✅ JWT authentication on all endpoints
+- ✅ Trainer isolation enforced at DB/API level
+- ✅ No secrets in logs or error messages
+- ✅ CORS configured per environment
+- ✅ SQL injection prevention via ORM
+- ❌ No rate limiting (add if public)
+- ❌ No request logging (add for audit trail)
 
-MIT
+## Contributing
+
+1. Fork repository
+2. Create feature branch: `git checkout -b feature/name`
+3. Commit changes: `git commit -m "feat: description"`
+4. Push to branch: `git push origin feature/name`
+5. Open Pull Request
+
+## License
+
+MIT License - see LICENSE file
+
+## Support
+
+For issues, questions, or feature requests:
+- 📧 Email: mkmusic.art@googlemail.com
+- 🐛 GitHub Issues: [Project Issues](https://github.com/moerijo/Tischtennis-Training/issues)
+
+## Roadmap
+
+### Phase 4+ (Future)
+- [ ] Session Sharing & Collaboration
+- [ ] Training History & Analytics
+- [ ] Video Integration (Übungs-Videos)
+- [ ] Mobile App (Flutter/React Native)
+- [ ] Advanced Scheduling
+- [ ] Trainer Marketplace
+
+---
+
+**Built with ❤️ for Tischtennis Trainers**
+
+Version: 1.0.0  
+Last Updated: 2026-08-05
