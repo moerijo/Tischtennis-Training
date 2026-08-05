@@ -958,6 +958,10 @@
         }
     </style>
 
+    <!-- Auth Guard & Fetch Wrapper -->
+    <script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+    <script>TTAuth.guardPage();</script>
+
     <!-- Alpine.js -->
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3/dist/cdn.min.js"></script>
 
