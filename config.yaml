@@ -1,0 +1,17 @@
+scraper:
+  delay_between_requests: 3
+  request_jitter: 1
+  request_timeout: 30
+  user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  youtube:
+    download_transcripts: true
+    max_videos_per_channel: null
+
+logging:
+  level: "INFO"
+  file: "logs/scraper_{date}.log"
+  console_output: true
+
+archive:
+  base_path: "data/archive"
+  auto_categorize: true
