@@ -248,20 +248,32 @@ Hier beginnt der Markdown-Content...
 
 ```python
 class BaseExtractor(ABC):
-    def __init__(self, source: Source, logger):
+    def __init__(self, source: Source, logger, config):
         self.source = source
         self.logger = logger
+        self.config = config  # Rate-Limiting Konfiguration
     
     @abstractmethod
     def extract(self) -> List[ContentItem]:
         """Extrahiere Inhalte von Quelle → List[ContentItem]"""
         pass
+    
+    def _rate_limited_request(self, url: str, **kwargs):
+        """Macht HTTP-Request mit Rate-Limiting"""
+        delay = self.config.get('delay_between_requests', 3)
+        jitter = self.config.get('request_jitter', 1)
+        # Schlafe mit Zufalls-Jitter
+        time.sleep(delay + random.uniform(-jitter, jitter))
+        return requests.get(url, **kwargs)
 ```
 
 **Gemeinsame Verantwortung:**
 - Fehlerbehandlung (Log + Return empty list)
-- Rate-Limiting respektieren (Pausen zwischen Requests)
-- User-Agent setzen (kein Bot-Ban)
+- **Rate-Limiting respektieren:**
+  - Globale Konfiguration: `delay_between_requests` (Standard: 3 Sekunden)
+  - Zufälliger Jitter ±1 Sekunde (verhindert Detection)
+  - Alle Requests durch `_rate_limited_request()` machen
+- User-Agent setzen (kein Bot-Ban: `Mozilla/5.0 ... Chrome/...`)
 
 ---
 
@@ -463,7 +475,40 @@ def scrape_all(sources: List[Source], update_only: bool = False):
 
 ---
 
-## 6. Dependencies (pyproject.toml)
+## 6. Konfiguration (config.yaml)
+
+**Rate-Limiting & Scraping-Parameter:**
+
+```yaml
+scraper:
+  # HTTP Request Timing
+  delay_between_requests: 3        # Sekunden zwischen Requests (verhindert IP-Ban)
+  request_jitter: 1                # Zufälliger ±Jitter zum Delay
+  request_timeout: 30              # Timeout pro Request
+  
+  # User-Agent (erscheine als normaler Browser)
+  user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+  
+  # YouTube-spezifisch
+  youtube:
+    download_transcripts: true     # Transkripte extrahieren?
+    max_videos_per_channel: null   # null = alle, sonst Limit
+
+# Logging
+logging:
+  level: "INFO"                    # DEBUG, INFO, WARNING, ERROR
+  file: "logs/scraper_{date}.log"
+  console_output: true
+
+# Archive
+archive:
+  base_path: "data/archive"
+  auto_categorize: true            # Auto-Kategorisierung aktivieren?
+```
+
+---
+
+## 7. Dependencies (pyproject.toml)
 
 ```toml
 [project]
