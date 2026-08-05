@@ -21,6 +21,48 @@
         "content_type": "structured_plans",
         "language": "de",
         "relevance_tags": ["Trainingsabläufe", "Vorbereitungsphase", "Wettkampfphase"]
+      },
+      {
+        "name": "TT-Training.de",
+        "base_url": "https://tt-training.de",
+        "content_type": "articles_and_videos",
+        "language": "de",
+        "relevance_tags": ["Trainingstipps", "Moderne Trainingsmethoden", "Techniken"]
+      },
+      {
+        "name": "Tischtennis-World.de",
+        "base_url": "https://www.tischtennis-world.de",
+        "content_type": "articles_and_videos",
+        "language": "de",
+        "relevance_tags": ["Technik", "Ballonabwehr", "Trainingsguides"]
+      },
+      {
+        "name": "Tischtennis-pur.de",
+        "base_url": "https://www.tischtennis-pur.de",
+        "content_type": "articles_and_guides",
+        "language": "de",
+        "relevance_tags": ["Technik", "Trainingsanleitungen", "Verbesserungstipps"]
+      },
+      {
+        "name": "tt-spin.de",
+        "base_url": "https://www.tt-spin.de",
+        "content_type": "blog_and_reviews",
+        "language": "de",
+        "relevance_tags": ["Material-Tipps", "Rankings", "Spin-Techniken"]
+      },
+      {
+        "name": "Deutscher Tischtennis-Bund (DTTB)",
+        "base_url": "https://www.tischtennis.de",
+        "content_type": "official_portal_and_pdfs",
+        "language": "de",
+        "relevance_tags": ["Trainingskonzepte", "Rahmentraining", "Verbandsmaterial", "Offiziell"]
+      },
+      {
+        "name": "TTBW Baden-Württemberg",
+        "base_url": "https://www.ttbw.de",
+        "content_type": "regional_resources",
+        "language": "de",
+        "relevance_tags": ["Landesprogramme", "Trainer-Tipps", "Regional"]
       }
     ],
     "video_platforms": [
@@ -47,6 +89,101 @@
         "content_type": "video_tutorials",
         "language": "en",
         "relevance_tags": ["Schlagmechaniken", "Profi-Tipps", "Technikanalyse"]
+      },
+      {
+        "name": "Tischtennis Baden-Württemberg",
+        "platform": "YouTube",
+        "channel_url": "https://www.youtube.com/@TTBWonline",
+        "content_type": "video_tutorials",
+        "language": "de",
+        "relevance_tags": ["Regionaler Inhalt", "Verbandsmaterial", "Trainingsmethoden"]
+      },
+      {
+        "name": "Tischtennis Bundesliga",
+        "platform": "YouTube",
+        "channel_url": "https://www.youtube.com/@TtblDe",
+        "content_type": "match_highlights",
+        "language": "de",
+        "relevance_tags": ["Match-Analyse", "Profi-Spiele", "Taktikanalyse", "High-Level-Technik"]
+      },
+      {
+        "name": "andro - Get The Edge",
+        "platform": "YouTube",
+        "channel_url": "https://www.youtube.com/user/androtabletennis",
+        "content_type": "equipment_and_techniques",
+        "language": "de",
+        "relevance_tags": ["Material-Tipps", "Technik", "Equipment-Tests"]
+      },
+      {
+        "name": "PingSkills",
+        "platform": "YouTube",
+        "channel_url": "https://www.youtube.com/user/pingskills",
+        "content_type": "comprehensive_tutorials",
+        "language": "en",
+        "relevance_tags": ["Detaillierte Tutorials", "Q&A", "Strategien", "Hochwertig"]
+      },
+      {
+        "name": "Brett Clarke",
+        "platform": "YouTube",
+        "channel_url": "https://www.youtube.com/channel/UCnQS0hHNi2XCPKmkuhLomdA",
+        "content_type": "coaching_lessons",
+        "language": "en",
+        "relevance_tags": ["Coaching", "Unterricht", "Techniken", "Tipps"]
+      },
+      {
+        "name": "Ti Long Table Tennis",
+        "platform": "YouTube",
+        "channel_url": "https://www.youtube.com/@ti_long_table_tennis",
+        "content_type": "coaching_and_tactics",
+        "language": "en",
+        "relevance_tags": ["Coaching", "Technik", "Taktik", "Anfänger-freundlich"]
+      },
+      {
+        "name": "Table Tennis University",
+        "platform": "YouTube",
+        "channel_url": "https://www.youtube.com/@TableTennisUniversity",
+        "content_type": "comprehensive_tutorials",
+        "language": "en",
+        "relevance_tags": ["Umfassende Tutorials", "Technik", "Strategie", "Wissenschaftlich"]
+      }
+    ],
+    "coaching_platforms": [
+      {
+        "name": "Timo Boll Webcoach",
+        "base_url": "https://www.timoboll-webcoach.com",
+        "content_type": "coaching_videos_and_techniques",
+        "language": "de_and_en",
+        "relevance_tags": ["Profi-Coaching", "Timo Boll", "Detaillierte Techniken", "Video-Lektionen"]
+      },
+      {
+        "name": "TableTennisDaily Academy",
+        "base_url": "https://tabletennisdailyacademy.com",
+        "content_type": "online_coaching_hub",
+        "language": "en",
+        "relevance_tags": ["Online-Coaching", "Strukturierte Kurse", "Anfänger bis Profi"]
+      }
+    ],
+    "pdf_resources": [
+      {
+        "name": "DTTB Methodik - Technik-Training",
+        "base_url": "https://www.tischtennis.de/fileadmin/images/40_Shop/Lehrmaterialien/2019/DTTB-Methodik-Buch_BlickinsBuch.pdf",
+        "content_type": "pdf_training_manual",
+        "language": "de",
+        "relevance_tags": ["Offizielle Methodik", "Technik-Anleitung", "Verband", "Wissenschaftlich"]
+      },
+      {
+        "name": "DTTB Rahmentrainingskonzeption 2023",
+        "base_url": "https://www.tischtennis.de/fileadmin/documents/04_Topsport/Konzepte/2023/Rahmentrainingskonzeption.pdf",
+        "content_type": "pdf_training_plan",
+        "language": "de",
+        "relevance_tags": ["Offizieller Trainingsplan", "Spitzensport", "Langzeitkonzept"]
+      },
+      {
+        "name": "Tischtennis in der Schule (DTTB)",
+        "base_url": "https://www.tischtennis.de/fileadmin/images_articles/05_Shop/Blick_in_die_Broschuere_inkl._Inhalt2.pdf",
+        "content_type": "pdf_guide",
+        "language": "de",
+        "relevance_tags": ["Schultraining", "Einführung", "Anfänger", "Pädagogisch"]
       }
     ]
   }
