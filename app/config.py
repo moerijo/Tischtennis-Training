@@ -42,6 +42,7 @@ class Config:
     AI_GENERATION_TIMEOUT = 30  # seconds - Global constraint
 
     # Archive Configuration
+    ARCHIVE_PATH = 'data/archive'
     ARCHIVE_READ_ONLY = True
 
     # API Configuration
