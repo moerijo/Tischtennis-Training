@@ -71,6 +71,7 @@ class TestingConfig(Config):
 
     DEBUG = True
     TESTING = True
+    FLASK_ENV = 'testing'
     SESSION_COOKIE_SECURE = False
     CORS_ORIGINS = ['*']
 
