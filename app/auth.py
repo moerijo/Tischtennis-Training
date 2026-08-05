@@ -74,9 +74,11 @@ class SupabaseAuth:
                 }
 
         except Exception as e:
-            logger.error(f'Sign up error: {str(e)}')
+            # Log actual error for debugging, but return generic message to client
+            # This prevents user enumeration attacks (e.g., "User with this email already exists")
+            logger.error(f'Sign up error for {email}: {str(e)}')
             return {
-                'error': str(e),
+                'error': 'Registration failed',
                 'code': 'signup_error'
             }
 
@@ -108,13 +110,17 @@ class SupabaseAuth:
             })
 
             if response.session:
+                # Safe attribute access: user_metadata may be None
+                user_metadata = getattr(response.user, 'user_metadata', None) or {}
+                user_name = user_metadata.get('name', response.user.email)
+
                 return {
                     'access_token': response.session.access_token,
                     'refresh_token': response.session.refresh_token,
                     'user': {
                         'id': response.user.id,
                         'email': response.user.email,
-                        'name': response.user.user_metadata.get('name', response.user.email)
+                        'name': user_name
                     }
                 }
             else:
@@ -124,9 +130,11 @@ class SupabaseAuth:
                 }
 
         except Exception as e:
-            logger.error(f'Sign in error: {str(e)}')
+            # Log actual error for debugging, but return generic message to client
+            # This prevents user enumeration attacks (e.g., "User not found" or "Invalid password")
+            logger.error(f'Sign in error for {email}: {str(e)}')
             return {
-                'error': str(e),
+                'error': 'Invalid credentials',
                 'code': 'login_error'
             }
 
@@ -154,10 +162,14 @@ class SupabaseAuth:
             response = self.client.auth.get_user(token)
 
             if response:
+                # Safe attribute access: user_metadata may be None
+                user_metadata = getattr(response, 'user_metadata', None) or {}
+                user_name = user_metadata.get('name', response.email)
+
                 return {
                     'id': response.id,
                     'email': response.email,
-                    'name': response.user_metadata.get('name', response.email),
+                    'name': user_name,
                     'created_at': response.created_at
                 }
             else:
