@@ -160,17 +160,18 @@ class SupabaseAuth:
         try:
             # Get user from token
             response = self.client.auth.get_user(token)
+            user = getattr(response, 'user', None)
 
-            if response:
+            if user:
                 # Safe attribute access: user_metadata may be None
-                user_metadata = getattr(response, 'user_metadata', None) or {}
-                user_name = user_metadata.get('name', response.email)
+                user_metadata = getattr(user, 'user_metadata', None) or {}
+                user_name = user_metadata.get('name', user.email)
 
                 return {
-                    'id': response.id,
-                    'email': response.email,
+                    'id': user.id,
+                    'email': user.email,
                     'name': user_name,
-                    'created_at': response.created_at
+                    'created_at': user.created_at
                 }
             else:
                 return {
