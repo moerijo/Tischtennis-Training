@@ -10,6 +10,7 @@ from dotenv import load_dotenv
 
 from app.config import get_config
 from app.db import db, init_db
+from app.cli import register_cli
 
 # Configure logging
 logging.basicConfig(
@@ -51,6 +52,47 @@ def create_app(config=None):
         from app import models  # noqa: F401
         db.create_all()
 
+    # Register blueprints
+    # Sessions blueprint
+    try:
+        from app.routes.sessions import sessions_bp
+        app.register_blueprint(sessions_bp)
+        logger.info('Registered sessions blueprint')
+    except (ImportError, ModuleNotFoundError):
+        logger.warning('Sessions blueprint not yet implemented')
+
+    # Exercises blueprint
+    try:
+        from app.routes.exercises import exercises_bp
+        app.register_blueprint(exercises_bp)
+        logger.info('Registered exercises blueprint')
+    except (ImportError, ModuleNotFoundError):
+        logger.warning('Exercises blueprint not yet implemented')
+
+    # Generator blueprint
+    try:
+        from app.routes.generator import generator_bp
+        app.register_blueprint(generator_bp)
+        logger.info('Registered generator blueprint')
+    except (ImportError, ModuleNotFoundError):
+        logger.warning('Generator blueprint not yet implemented')
+
+    # Feedback blueprint
+    try:
+        from app.routes.feedback import feedback_bp
+        app.register_blueprint(feedback_bp)
+        logger.info('Registered feedback blueprint')
+    except (ImportError, ModuleNotFoundError):
+        logger.warning('Feedback blueprint not yet implemented')
+
+    # API keys blueprint
+    try:
+        from app.routes.api_keys import api_keys_bp
+        app.register_blueprint(api_keys_bp)
+        logger.info('Registered API keys blueprint')
+    except (ImportError, ModuleNotFoundError):
+        logger.warning('API keys blueprint not yet implemented')
+
     # Register error handlers
     @app.errorhandler(404)
     def not_found(error):
@@ -68,6 +110,9 @@ def create_app(config=None):
     def health():
         """Health check endpoint."""
         return {'status': 'healthy'}, 200
+
+    # Register CLI commands
+    register_cli(app)
 
     # Log app initialization
     logger.info(f'Flask app initialized with config: {app.config["FLASK_ENV"]}')
