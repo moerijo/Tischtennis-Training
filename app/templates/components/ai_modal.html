@@ -1,0 +1,431 @@
+<!-- AI Model Selection Modal Component -->
+<!--
+Usage: Include this in your main template and ensure Alpine.js is loaded
+-->
+
+<div x-data="aiModal()" @open-ai-modal="openModal()" class="ai-modal" :class="{ open: isOpen }" style="display: none;">
+    <div class="ai-modal-content">
+        <!-- Header -->
+        <div class="modal-header">
+            <h2>AI Session Generation</h2>
+            <button @click="closeModal()" class="close-btn" title="Close modal">×</button>
+        </div>
+
+        <!-- Provider Selection -->
+        <div class="section">
+            <h3>Select AI Provider</h3>
+            <div class="providers">
+                <label class="provider-option" :class="{ selected: selectedProvider === 'claude' }">
+                    <input
+                        type="radio"
+                        name="provider"
+                        value="claude"
+                        @change="selectProvider('claude')"
+                        :checked="selectedProvider === 'claude'"
+                    />
+                    <div class="provider-info">
+                        <span class="provider-name">Claude 3.5 Sonnet</span>
+                        <span class="provider-context">200K context window</span>
+                    </div>
+                </label>
+
+                <label class="provider-option" :class="{ selected: selectedProvider === 'gpt4' }">
+                    <input
+                        type="radio"
+                        name="provider"
+                        value="gpt4"
+                        @change="selectProvider('gpt4')"
+                        :checked="selectedProvider === 'gpt4'"
+                    />
+                    <div class="provider-info">
+                        <span class="provider-name">GPT-4 Turbo</span>
+                        <span class="provider-context">128K context window</span>
+                    </div>
+                </label>
+
+                <label class="provider-option" :class="{ selected: selectedProvider === 'gemini' }">
+                    <input
+                        type="radio"
+                        name="provider"
+                        value="gemini"
+                        @change="selectProvider('gemini')"
+                        :checked="selectedProvider === 'gemini'"
+                    />
+                    <div class="provider-info">
+                        <span class="provider-name">Gemini 2.0 Flash</span>
+                        <span class="provider-context">1M context window</span>
+                    </div>
+                </label>
+            </div>
+        </div>
+
+        <!-- API Key Management -->
+        <div class="section">
+            <h3>API Key for <span x-text="selectedProvider.toUpperCase()"></span></h3>
+
+            <!-- Key Input (shown when no key is saved) -->
+            <template x-if="!savedKeys[selectedProvider]">
+                <div class="key-input-group">
+                    <input
+                        type="password"
+                        x-model="apiKey"
+                        class="key-input"
+                        placeholder="Enter API key"
+                        @keyup="errorMessage = ''"
+                    />
+                    <button @click="saveApiKey()" class="btn btn-primary btn-save">
+                        Save Key
+                    </button>
+                </div>
+            </template>
+
+            <!-- Key Status (shown when key is saved) -->
+            <template x-if="savedKeys[selectedProvider]">
+                <div class="key-status-group">
+                    <div class="key-status">
+                        <span class="status-icon">✓</span>
+                        <span class="status-text">API Key is saved for <span x-text="selectedProvider.toUpperCase()"></span></span>
+                    </div>
+                    <button @click="deleteApiKey(selectedProvider)" class="btn btn-danger">
+                        Delete Key
+                    </button>
+                </div>
+            </template>
+        </div>
+
+        <!-- Messages -->
+        <template x-if="errorMessage">
+            <div class="error-message" x-text="errorMessage"></div>
+        </template>
+        <template x-if="successMessage">
+            <div class="success-message" x-text="successMessage"></div>
+        </template>
+
+        <!-- Modal Actions -->
+        <div class="modal-actions">
+            <button @click="closeModal()" class="btn btn-secondary">
+                Cancel
+            </button>
+            <button @click="generateSession()" class="btn btn-primary">
+                Generate Session
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Inline CSS Styles (Dark Mode) -->
+<style>
+    /* Modal Backdrop and Container */
+    .ai-modal {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.5);
+        z-index: 1000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.3s ease;
+    }
+
+    .ai-modal.open {
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    .ai-modal-content {
+        background-color: #1f2937;
+        border-radius: 12px;
+        padding: 28px;
+        width: 90%;
+        max-width: 550px;
+        color: #f3f4f6;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+        max-height: 90vh;
+        overflow-y: auto;
+        animation: slideIn 0.3s ease;
+    }
+
+    @keyframes slideIn {
+        from {
+            transform: translateY(-20px);
+            opacity: 0;
+        }
+        to {
+            transform: translateY(0);
+            opacity: 1;
+        }
+    }
+
+    /* Modal Header */
+    .modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 24px;
+        padding-bottom: 16px;
+        border-bottom: 1px solid #374151;
+    }
+
+    .modal-header h2 {
+        margin: 0;
+        font-size: 1.5rem;
+        font-weight: 600;
+        color: #f3f4f6;
+    }
+
+    .close-btn {
+        background: none;
+        border: none;
+        color: #9ca3af;
+        font-size: 28px;
+        cursor: pointer;
+        padding: 0;
+        width: 32px;
+        height: 32px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 4px;
+        transition: all 0.2s ease;
+    }
+
+    .close-btn:hover {
+        background-color: #374151;
+        color: #f3f4f6;
+    }
+
+    /* Section Styles */
+    .section {
+        margin-bottom: 24px;
+    }
+
+    .section h3 {
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: #e5e7eb;
+        margin: 0 0 12px 0;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    /* Provider Selection */
+    .providers {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .provider-option {
+        display: flex;
+        align-items: flex-start;
+        padding: 14px;
+        background-color: #374151;
+        border-radius: 8px;
+        cursor: pointer;
+        border: 2px solid transparent;
+        transition: all 0.2s ease;
+    }
+
+    .provider-option:hover {
+        background-color: #4b5563;
+    }
+
+    .provider-option input[type="radio"] {
+        margin-right: 12px;
+        margin-top: 2px;
+        cursor: pointer;
+        accent-color: #3b82f6;
+    }
+
+    .provider-option.selected {
+        background-color: #2563eb;
+        border-color: #60a5fa;
+    }
+
+    .provider-info {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .provider-name {
+        font-weight: 500;
+        color: #f3f4f6;
+        font-size: 0.95rem;
+    }
+
+    .provider-context {
+        font-size: 0.8rem;
+        color: #9ca3af;
+    }
+
+    /* Key Input */
+    .key-input-group {
+        display: flex;
+        gap: 8px;
+        margin-top: 8px;
+    }
+
+    .key-input {
+        flex: 1;
+        padding: 10px 12px;
+        background-color: #374151;
+        color: #f3f4f6;
+        border: 1px solid #4b5563;
+        border-radius: 6px;
+        font-size: 0.9rem;
+        transition: all 0.2s ease;
+    }
+
+    .key-input:focus {
+        outline: none;
+        border-color: #3b82f6;
+        background-color: #2d3748;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+
+    .key-input::placeholder {
+        color: #6b7280;
+    }
+
+    .btn-save {
+        white-space: nowrap;
+    }
+
+    /* Key Status */
+    .key-status-group {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        margin-top: 8px;
+    }
+
+    .key-status {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 12px;
+        background-color: #064e3b;
+        border-radius: 6px;
+        border-left: 4px solid #10b981;
+    }
+
+    .status-icon {
+        font-weight: bold;
+        color: #10b981;
+        font-size: 1.1rem;
+    }
+
+    .status-text {
+        font-size: 0.9rem;
+        color: #d1fae5;
+    }
+
+    /* Buttons */
+    .btn {
+        padding: 10px 16px;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: 500;
+        font-size: 0.9rem;
+        transition: all 0.2s ease;
+        white-space: nowrap;
+    }
+
+    .btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+    .btn-primary {
+        background-color: #3b82f6;
+        color: white;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+        background-color: #2563eb;
+        box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+    }
+
+    .btn-secondary {
+        background-color: #6b7280;
+        color: white;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+        background-color: #4b5563;
+    }
+
+    .btn-danger {
+        background-color: #ef4444;
+        color: white;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+        background-color: #dc2626;
+    }
+
+    /* Messages */
+    .error-message {
+        padding: 12px;
+        background-color: #7f1d1d;
+        color: #fca5a5;
+        border-left: 4px solid #ef4444;
+        border-radius: 6px;
+        font-size: 0.9rem;
+        margin-bottom: 16px;
+        animation: slideIn 0.3s ease;
+    }
+
+    .success-message {
+        padding: 12px;
+        background-color: #064e3b;
+        color: #86efac;
+        border-left: 4px solid #10b981;
+        border-radius: 6px;
+        font-size: 0.9rem;
+        margin-bottom: 16px;
+        animation: slideIn 0.3s ease;
+    }
+
+    /* Modal Actions */
+    .modal-actions {
+        display: flex;
+        gap: 8px;
+        margin-top: 24px;
+        padding-top: 16px;
+        border-top: 1px solid #374151;
+        justify-content: flex-end;
+    }
+
+    /* Responsive */
+    @media (max-width: 600px) {
+        .ai-modal-content {
+            width: 95%;
+            padding: 20px;
+        }
+
+        .modal-header h2 {
+            font-size: 1.25rem;
+        }
+
+        .key-input-group {
+            flex-direction: column;
+        }
+
+        .modal-actions {
+            flex-direction: column-reverse;
+        }
+
+        .btn {
+            width: 100%;
+        }
+    }
+</style>
