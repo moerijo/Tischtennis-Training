@@ -1,0 +1,53 @@
+{
+  "scraping_targets": {
+    "web_portals": [
+      {
+        "name": "myTischtennis.de",
+        "base_url": "https://www.mytischtennis.de/public/training",
+        "content_type": "articles_and_exercises",
+        "language": "de",
+        "relevance_tags": ["Taktikanalysen", "Systemübungen", "Fortgeschrittene"]
+      },
+      {
+        "name": "TT-Test.de",
+        "base_url": "https://www.tt-test.de/tischtennis-training/",
+        "content_type": "pdf_training_plans",
+        "language": "de",
+        "relevance_tags": ["Trainingspläne", "Fokusübungen"]
+      },
+      {
+        "name": "Tischtennis-Guru.de",
+        "base_url": "https://tischtennis-guru.de/training/",
+        "content_type": "structured_plans",
+        "language": "de",
+        "relevance_tags": ["Trainingsabläufe", "Vorbereitungsphase", "Wettkampfphase"]
+      }
+    ],
+    "video_platforms": [
+      {
+        "name": "Tischtennis Helden",
+        "platform": "YouTube",
+        "channel_url": "https://www.youtube.com/c/TischtennisHelden",
+        "content_type": "video_tutorials",
+        "language": "de",
+        "relevance_tags": ["Beinarbeit", "Aufschlag", "Rückschlag"]
+      },
+      {
+        "name": "Ping Pong Perfection",
+        "platform": "YouTube",
+        "channel_url": "https://www.youtube.com/c/PingPongPerfection",
+        "content_type": "video_tutorials",
+        "language": "de",
+        "relevance_tags": ["Balleimertraining", "Systemübungen"]
+      },
+      {
+        "name": "TableTennisDaily",
+        "platform": "YouTube",
+        "channel_url": "https://www.youtube.com/c/TableTennisDaily",
+        "content_type": "video_tutorials",
+        "language": "en",
+        "relevance_tags": ["Schlagmechaniken", "Profi-Tipps", "Technikanalyse"]
+      }
+    ]
+  }
+}
