@@ -9,6 +9,7 @@ import json
 import logging
 import re
 from typing import Dict, List, Optional
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeoutError
 
 from app.services.exercise_loader import ExerciseLoader
 from app.services.generator_service import SessionGenerator
@@ -198,7 +199,7 @@ class AISessionGenerator:
             return None
 
         try:
-            client = Anthropic(api_key=api_key)
+            client = Anthropic(api_key=api_key, timeout=30.0)
 
             prompt = self._build_prompt(level, focus_techniques)
 
@@ -207,7 +208,8 @@ class AISessionGenerator:
                 max_tokens=2000,
                 messages=[
                     {"role": "user", "content": prompt}
-                ]
+                ],
+                timeout=30.0
             )
 
             # Extract response text
@@ -252,7 +254,7 @@ class AISessionGenerator:
             return None
 
         try:
-            client = OpenAI(api_key=api_key)
+            client = OpenAI(api_key=api_key, timeout=30.0)
 
             prompt = self._build_prompt(level, focus_techniques)
 
@@ -261,7 +263,8 @@ class AISessionGenerator:
                 max_tokens=2000,
                 messages=[
                     {"role": "user", "content": prompt}
-                ]
+                ],
+                timeout=30.0
             )
 
             # Extract response text
@@ -311,7 +314,14 @@ class AISessionGenerator:
 
             prompt = self._build_prompt(level, focus_techniques)
 
-            response = model.generate_content(prompt)
+            # Execute with timeout using ThreadPoolExecutor
+            with ThreadPoolExecutor(max_workers=1) as executor:
+                future = executor.submit(model.generate_content, prompt)
+                try:
+                    response = future.result(timeout=30)
+                except FuturesTimeoutError:
+                    logger.error("Gemini API call timed out after 30 seconds")
+                    raise TimeoutError("Gemini API call exceeded 30 second timeout")
 
             # Extract response text
             if not response.text:

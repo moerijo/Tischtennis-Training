@@ -269,8 +269,8 @@ class TestClaudeAPICall:
 
         result = generator.generate_session("trainer-id", "beginner", "claude")
 
-        # Verify API was called
-        mock_anthropic_class.assert_called_once_with(api_key="test-claude-key")
+        # Verify API was called with timeout
+        mock_anthropic_class.assert_called_once_with(api_key="test-claude-key", timeout=30.0)
         assert mock_client.messages.create.called
 
         # Verify result
@@ -340,8 +340,8 @@ class TestGPT4APICall:
 
         result = generator.generate_session("trainer-id", "beginner", "gpt4")
 
-        # Verify API was called
-        mock_openai_class.assert_called_once_with(api_key="test-gpt4-key")
+        # Verify API was called with timeout
+        mock_openai_class.assert_called_once_with(api_key="test-gpt4-key", timeout=30.0)
         assert mock_client.chat.completions.create.called
 
         # Verify result
@@ -716,7 +716,7 @@ class TestMultipleProviders:
 
         # Verify correct provider was used in key retrieval
         mock_api_key_manager.get_key.assert_called_with("trainer-id", "claude")
-        mock_anthropic_class.assert_called_with(api_key="claude-key-123")
+        mock_anthropic_class.assert_called_with(api_key="claude-key-123", timeout=30.0)
 
     @patch("openai.OpenAI")
     def test_gpt4_provider_key(
@@ -748,7 +748,7 @@ class TestMultipleProviders:
 
         # Verify correct provider was used
         mock_api_key_manager.get_key.assert_called_with("trainer-id", "gpt4")
-        mock_openai_class.assert_called_with(api_key="gpt4-key-123")
+        mock_openai_class.assert_called_with(api_key="gpt4-key-123", timeout=30.0)
 
     @patch("google.generativeai.configure")
     @patch("google.generativeai.GenerativeModel")
@@ -826,3 +826,220 @@ class TestFocusTechniques:
         assert "Beinarbeit" in prompt
         assert "Taktik" in prompt
         assert "Fortgeschrittene" in prompt  # Advanced level
+
+
+class TestTimeoutEnforcement:
+    """Tests for 30-second timeout enforcement on all API calls."""
+
+    @patch("anthropic.Anthropic")
+    def test_claude_timeout_triggers_fallback(
+        self,
+        mock_anthropic_class,
+        mock_exercise_loader,
+        mock_api_key_manager,
+        mock_session_generator
+    ):
+        """Test Claude API timeout triggers fallback."""
+        mock_client = MagicMock()
+        mock_anthropic_class.return_value = mock_client
+
+        # Simulate timeout
+        mock_client.messages.create.side_effect = TimeoutError("Request timed out")
+
+        mock_api_key_manager.get_key.return_value = "key"
+
+        generator = AISessionGenerator(
+            mock_exercise_loader,
+            mock_api_key_manager,
+            mock_session_generator
+        )
+
+        result = generator.generate_session("trainer-id", "beginner", "claude")
+
+        # Should fall back to rule-based
+        assert result["ai_generated"] == False
+        mock_session_generator.generate_session.assert_called_once()
+
+    @patch("openai.OpenAI")
+    def test_gpt4_timeout_triggers_fallback(
+        self,
+        mock_openai_class,
+        mock_exercise_loader,
+        mock_api_key_manager,
+        mock_session_generator
+    ):
+        """Test GPT-4 API timeout triggers fallback."""
+        mock_client = MagicMock()
+        mock_openai_class.return_value = mock_client
+
+        # Simulate timeout
+        mock_client.chat.completions.create.side_effect = TimeoutError("Request timed out")
+
+        mock_api_key_manager.get_key.return_value = "key"
+
+        generator = AISessionGenerator(
+            mock_exercise_loader,
+            mock_api_key_manager,
+            mock_session_generator
+        )
+
+        result = generator.generate_session("trainer-id", "beginner", "gpt4")
+
+        # Should fall back to rule-based
+        assert result["ai_generated"] == False
+
+    @patch("google.generativeai.configure")
+    @patch("google.generativeai.GenerativeModel")
+    def test_gemini_timeout_triggers_fallback(
+        self,
+        mock_generative_model_class,
+        mock_genai_configure,
+        mock_exercise_loader,
+        mock_api_key_manager,
+        mock_session_generator
+    ):
+        """Test Gemini API timeout triggers fallback."""
+        mock_model = MagicMock()
+        mock_generative_model_class.return_value = mock_model
+
+        # Simulate timeout via submit().result(timeout=30)
+        mock_model.generate_content.side_effect = TimeoutError("Request timed out")
+
+        mock_api_key_manager.get_key.return_value = "key"
+
+        generator = AISessionGenerator(
+            mock_exercise_loader,
+            mock_api_key_manager,
+            mock_session_generator
+        )
+
+        result = generator.generate_session("trainer-id", "beginner", "gemini")
+
+        # Should fall back to rule-based
+        assert result["ai_generated"] == False
+
+    @patch("anthropic.Anthropic")
+    def test_claude_client_has_timeout_parameter(
+        self,
+        mock_anthropic_class,
+        mock_exercise_loader,
+        mock_api_key_manager,
+        mock_session_generator
+    ):
+        """Test Claude client is initialized with 30s timeout."""
+        mock_client = MagicMock()
+        mock_anthropic_class.return_value = mock_client
+
+        mock_message = MagicMock()
+        mock_message.content = [MagicMock(text=json.dumps(VALID_AI_RESPONSE))]
+        mock_client.messages.create.return_value = mock_message
+
+        mock_api_key_manager.get_key.return_value = "key"
+
+        generator = AISessionGenerator(
+            mock_exercise_loader,
+            mock_api_key_manager,
+            mock_session_generator
+        )
+
+        generator.generate_session("trainer-id", "beginner", "claude")
+
+        # Verify client was initialized with timeout
+        mock_anthropic_class.assert_called_once()
+        call_kwargs = mock_anthropic_class.call_args[1]
+        assert call_kwargs.get("timeout") == 30.0
+
+    @patch("anthropic.Anthropic")
+    def test_claude_api_call_has_timeout_parameter(
+        self,
+        mock_anthropic_class,
+        mock_exercise_loader,
+        mock_api_key_manager,
+        mock_session_generator
+    ):
+        """Test Claude API call includes 30s timeout."""
+        mock_client = MagicMock()
+        mock_anthropic_class.return_value = mock_client
+
+        mock_message = MagicMock()
+        mock_message.content = [MagicMock(text=json.dumps(VALID_AI_RESPONSE))]
+        mock_client.messages.create.return_value = mock_message
+
+        mock_api_key_manager.get_key.return_value = "key"
+
+        generator = AISessionGenerator(
+            mock_exercise_loader,
+            mock_api_key_manager,
+            mock_session_generator
+        )
+
+        generator.generate_session("trainer-id", "beginner", "claude")
+
+        # Verify messages.create was called with timeout
+        call_kwargs = mock_client.messages.create.call_args[1]
+        assert call_kwargs.get("timeout") == 30.0
+
+    @patch("openai.OpenAI")
+    def test_gpt4_client_has_timeout_parameter(
+        self,
+        mock_openai_class,
+        mock_exercise_loader,
+        mock_api_key_manager,
+        mock_session_generator
+    ):
+        """Test GPT-4 client is initialized with 30s timeout."""
+        mock_client = MagicMock()
+        mock_openai_class.return_value = mock_client
+
+        mock_choice = MagicMock()
+        mock_choice.message.content = json.dumps(VALID_AI_RESPONSE)
+        mock_response = MagicMock()
+        mock_response.choices = [mock_choice]
+        mock_client.chat.completions.create.return_value = mock_response
+
+        mock_api_key_manager.get_key.return_value = "key"
+
+        generator = AISessionGenerator(
+            mock_exercise_loader,
+            mock_api_key_manager,
+            mock_session_generator
+        )
+
+        generator.generate_session("trainer-id", "beginner", "gpt4")
+
+        # Verify client was initialized with timeout
+        mock_openai_class.assert_called_once()
+        call_kwargs = mock_openai_class.call_args[1]
+        assert call_kwargs.get("timeout") == 30.0
+
+    @patch("openai.OpenAI")
+    def test_gpt4_api_call_has_timeout_parameter(
+        self,
+        mock_openai_class,
+        mock_exercise_loader,
+        mock_api_key_manager,
+        mock_session_generator
+    ):
+        """Test GPT-4 API call includes 30s timeout."""
+        mock_client = MagicMock()
+        mock_openai_class.return_value = mock_client
+
+        mock_choice = MagicMock()
+        mock_choice.message.content = json.dumps(VALID_AI_RESPONSE)
+        mock_response = MagicMock()
+        mock_response.choices = [mock_choice]
+        mock_client.chat.completions.create.return_value = mock_response
+
+        mock_api_key_manager.get_key.return_value = "key"
+
+        generator = AISessionGenerator(
+            mock_exercise_loader,
+            mock_api_key_manager,
+            mock_session_generator
+        )
+
+        generator.generate_session("trainer-id", "beginner", "gpt4")
+
+        # Verify chat.completions.create was called with timeout
+        call_kwargs = mock_client.chat.completions.create.call_args[1]
+        assert call_kwargs.get("timeout") == 30.0
