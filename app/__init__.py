@@ -53,6 +53,14 @@ def create_app(config=None):
         db.create_all()
 
     # Register blueprints
+    # Main blueprint (dashboard, etc.)
+    try:
+        from app.routes.main import main_bp
+        app.register_blueprint(main_bp)
+        logger.info('Registered main blueprint')
+    except (ImportError, ModuleNotFoundError):
+        logger.warning('Main blueprint not yet implemented')
+
     # Sessions blueprint
     try:
         from app.routes.sessions import sessions_bp
