@@ -617,10 +617,10 @@ class TestGetSession:
                 )
                 session_id = json.loads(create_response.data)['session_id']
 
-                # Try to get session as trainer2 (should fail)
+                # Try to get session as trainer2 (should fail with 403)
                 response = client.get(f'/api/sessions/{session_id}', headers=headers2)
 
-        assert response.status_code == 404
+        assert response.status_code == 403
 
 
 class TestUpdateSession:
@@ -704,14 +704,14 @@ class TestUpdateSession:
                 )
                 session_id = json.loads(create_response.data)['session_id']
 
-                # Try to update as trainer2 (should fail)
+                # Try to update as trainer2 (should fail with 403)
                 response = client.put(
                     f'/api/sessions/{session_id}',
                     json={'title': 'Hacked Title'},
                     headers=headers2
                 )
 
-        assert response.status_code == 404
+        assert response.status_code == 403
 
 
 class TestDeleteSession:
@@ -782,10 +782,10 @@ class TestDeleteSession:
                 )
                 session_id = json.loads(create_response.data)['session_id']
 
-                # Try to delete as trainer2 (should fail)
+                # Try to delete as trainer2 (should fail with 403)
                 response = client.delete(f'/api/sessions/{session_id}', headers=headers2)
 
-        assert response.status_code == 404
+        assert response.status_code == 403
 
     def test_delete_session_cascade(self, client, app, mock_supabase_auth, sample_session_data, auth_headers):
         """Test that deleting session cascades to phases and exercises."""

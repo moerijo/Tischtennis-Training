@@ -24,6 +24,7 @@ class Session(Base):
     description = Column(Text, nullable=True)
     duration_minutes = Column(Integer, default=60, nullable=False)
     is_template = Column(Boolean, default=False)
+    ai_generated = Column(Boolean, default=False)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
     updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc), nullable=False)
 
@@ -70,6 +71,7 @@ class Session(Base):
             'description': self.description,
             'duration_minutes': self.duration_minutes,
             'is_template': self.is_template,
+            'ai_generated': self.ai_generated,
             'created_at': self.created_at.isoformat() if self.created_at else None,
             'updated_at': self.updated_at.isoformat() if self.updated_at else None,
         }
