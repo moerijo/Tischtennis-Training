@@ -38,36 +38,38 @@ class APIKeyManager:
 
     def _init_cipher(self) -> Fernet:
         """
-        Initialize Fernet cipher from environment or generate new key.
+        Initialize Fernet cipher from environment variable.
+        ENCRYPTION_KEY must be set before app startup to ensure consistent key across restarts.
 
         Returns:
             Fernet: Initialized cipher instance
 
         Raises:
-            ValueError: If encryption key setup fails
+            ValueError: If ENCRYPTION_KEY is not set or invalid format
         """
         try:
-            # Try to load encryption key from environment
+            # Load encryption key from environment (required for production)
             cipher_key = os.getenv('ENCRYPTION_KEY')
 
-            if cipher_key:
-                # Validate that the key is a valid Fernet key (base64 encoded, 44 bytes)
-                try:
-                    cipher = Fernet(cipher_key.encode() if isinstance(cipher_key, str) else cipher_key)
-                    logger.info('Loaded encryption key from ENCRYPTION_KEY environment variable')
-                    return cipher
-                except Exception as e:
-                    logger.error(f'Invalid encryption key format in ENCRYPTION_KEY: {str(e)}')
-                    raise ValueError('Invalid ENCRYPTION_KEY format. Must be a valid Fernet key.')
-            else:
-                # Generate new encryption key if not provided
-                new_key = Fernet.generate_key()
-                logger.warning(
-                    'No ENCRYPTION_KEY found. Generated new key. '
-                    'Set ENCRYPTION_KEY environment variable to persist encryption across restarts.'
+            if not cipher_key:
+                logger.error('ENCRYPTION_KEY environment variable not set')
+                raise ValueError(
+                    'ENCRYPTION_KEY environment variable is required. '
+                    'Set it before starting the app to enable key persistence. '
+                    'Generate one with: python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"'
                 )
-                return Fernet(new_key)
 
+            # Validate that the key is a valid Fernet key (base64 encoded, 44 bytes)
+            try:
+                cipher = Fernet(cipher_key.encode() if isinstance(cipher_key, str) else cipher_key)
+                logger.info('Loaded encryption key from ENCRYPTION_KEY environment variable')
+                return cipher
+            except Exception as e:
+                logger.error(f'Invalid encryption key format in ENCRYPTION_KEY: {str(e)}')
+                raise ValueError('Invalid ENCRYPTION_KEY format. Must be a valid Fernet key.')
+
+        except ValueError:
+            raise
         except Exception as e:
             logger.error(f'Failed to initialize encryption cipher: {str(e)}')
             raise ValueError(f'Encryption initialization failed: {str(e)}')
@@ -137,7 +139,7 @@ class APIKeyManager:
             TrainerAPIKey: Saved key record
 
         Raises:
-            ValueError: If validation fails
+            ValueError: If validation fails or trainer doesn't exist
         """
         # Validate inputs
         if not trainer_id or not isinstance(trainer_id, str):
@@ -148,6 +150,16 @@ class APIKeyManager:
 
         if not api_key or not isinstance(api_key, str):
             raise ValueError('api_key must be a non-empty string')
+
+        # Validate trainer exists by checking if they have any sessions
+        from app.models import Session
+        trainer_exists = self.db.query(Session).filter(
+            Session.trainer_id == trainer_id
+        ).first() is not None
+
+        if not trainer_exists:
+            logger.warning(f'Trainer {trainer_id} does not exist in database')
+            raise ValueError(f'Trainer {trainer_id} does not exist')
 
         try:
             # Encrypt the key

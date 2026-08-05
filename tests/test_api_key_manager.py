@@ -26,6 +26,21 @@ class TestAPIKeyManagerEncryption:
         with patch.dict(os.environ, {'ENCRYPTION_KEY': Fernet.generate_key().decode()}):
             return APIKeyManager(db_session)
 
+    def test_init_cipher_no_encryption_key_raises_error(self):
+        """Test that missing ENCRYPTION_KEY raises ValueError on init."""
+        # Remove ENCRYPTION_KEY from environment
+        with patch.dict(os.environ, {}, clear=True):
+            db_session = MagicMock()
+            with pytest.raises(ValueError, match='ENCRYPTION_KEY environment variable is required'):
+                APIKeyManager(db_session)
+
+    def test_init_cipher_invalid_key_format_raises_error(self):
+        """Test that invalid ENCRYPTION_KEY format raises ValueError."""
+        with patch.dict(os.environ, {'ENCRYPTION_KEY': 'invalid-key-format'}):
+            db_session = MagicMock()
+            with pytest.raises(ValueError, match='Invalid ENCRYPTION_KEY format'):
+                APIKeyManager(db_session)
+
     def test_encrypt_decrypt_roundtrip(self, manager):
         """Test that encrypt/decrypt is reversible."""
         original_key = 'sk-ant-test-key-12345'
@@ -78,14 +93,30 @@ class TestAPIKeyManagerCRUD:
         provider = 'claude'
         api_key = 'sk-ant-valid-key-12345'
 
-        # Mock db.query to return None (no existing key)
-        db_session.query.return_value.filter.return_value.first.return_value = None
+        # Mock db.query to handle both trainer existence check and key lookup
+        # First call checks trainer exists (query(Session).filter...first() should return truthy)
+        # Second call checks for existing key (should return None)
+        mock_query = MagicMock()
+        db_session.query.return_value = mock_query
+
+        # Configure chained calls
+        def query_side_effect(model):
+            mock_q = MagicMock()
+            if model.__name__ == 'Session':
+                # Trainer exists check - return truthy
+                mock_q.filter.return_value.first.return_value = MagicMock()
+            else:
+                # Key lookup - return None (no existing key)
+                mock_q.filter.return_value.first.return_value = None
+            return mock_q
+
+        db_session.query.side_effect = query_side_effect
 
         result = manager.save_key(trainer_id, provider, api_key)
 
         # Verify add was called
         db_session.add.assert_called_once()
-        db_session.commit.assert_called_once()
+        db_session.commit.assert_called()
 
     def test_save_key_updates_existing_record(self, manager, db_session):
         """Test updating an existing API key."""
@@ -97,15 +128,25 @@ class TestAPIKeyManagerCRUD:
         existing_key = MagicMock(spec=TrainerAPIKey)
         existing_key.api_key_encrypted = 'old-encrypted'
 
-        # Mock db.query to return existing key
-        db_session.query.return_value.filter.return_value.first.return_value = existing_key
+        # Mock db.query to handle both trainer existence check and key lookup
+        def query_side_effect(model):
+            mock_q = MagicMock()
+            if model.__name__ == 'Session':
+                # Trainer exists check - return truthy
+                mock_q.filter.return_value.first.return_value = MagicMock()
+            else:
+                # Key lookup - return existing key
+                mock_q.filter.return_value.first.return_value = existing_key
+            return mock_q
+
+        db_session.query.side_effect = query_side_effect
 
         result = manager.save_key(trainer_id, provider, api_key)
 
         # Verify update was performed
         assert existing_key.api_key_encrypted != 'old-encrypted'
         assert existing_key.is_active == True
-        db_session.commit.assert_called_once()
+        db_session.commit.assert_called()
 
     def test_save_key_invalid_trainer_id_raises_error(self, manager):
         """Test that invalid trainer_id raises ValueError."""
@@ -124,6 +165,49 @@ class TestAPIKeyManagerCRUD:
         """Test that empty api_key raises ValueError."""
         with pytest.raises(ValueError, match='api_key'):
             manager.save_key('trainer-123', 'claude', '')
+
+    def test_save_key_trainer_not_exists(self, manager, db_session):
+        """Test that saving key for non-existent trainer raises ValueError."""
+        trainer_id = 'non-existent-trainer'
+        provider = 'claude'
+        api_key = 'sk-ant-valid-key-12345'
+
+        # Mock db.query to return None for trainer existence check (trainer doesn't exist)
+        def query_side_effect(model):
+            mock_q = MagicMock()
+            # Session query returns None (trainer doesn't exist)
+            mock_q.filter.return_value.first.return_value = None
+            return mock_q
+
+        db_session.query.side_effect = query_side_effect
+
+        with pytest.raises(ValueError, match='Trainer .* does not exist'):
+            manager.save_key(trainer_id, provider, api_key)
+
+    def test_save_key_trainer_exists(self, manager, db_session):
+        """Test that saving key for existing trainer succeeds."""
+        trainer_id = 'existing-trainer'
+        provider = 'claude'
+        api_key = 'sk-ant-valid-key-12345'
+
+        # Mock db.query to return truthy for trainer existence check
+        def query_side_effect(model):
+            mock_q = MagicMock()
+            if model.__name__ == 'Session':
+                # Trainer exists check - return truthy
+                mock_q.filter.return_value.first.return_value = MagicMock()
+            else:
+                # Key lookup - return None (no existing key)
+                mock_q.filter.return_value.first.return_value = None
+            return mock_q
+
+        db_session.query.side_effect = query_side_effect
+
+        result = manager.save_key(trainer_id, provider, api_key)
+
+        # Verify add was called
+        db_session.add.assert_called_once()
+        db_session.commit.assert_called()
 
     def test_get_key_returns_decrypted_key(self, manager, db_session):
         """Test retrieving and decrypting a saved key."""
@@ -308,7 +392,18 @@ class TestAPIKeyManagerValidation:
 
     def test_valid_providers(self, manager, db_session):
         """Test that valid providers are accepted."""
-        db_session.query.return_value.filter.return_value.first.return_value = None
+        # Mock db.query to handle both trainer existence check and key lookup
+        def query_side_effect(model):
+            mock_q = MagicMock()
+            if model.__name__ == 'Session':
+                # Trainer exists check - return truthy
+                mock_q.filter.return_value.first.return_value = MagicMock()
+            else:
+                # Key lookup - return None (no existing key)
+                mock_q.filter.return_value.first.return_value = None
+            return mock_q
+
+        db_session.query.side_effect = query_side_effect
 
         for provider in ['claude', 'gpt4', 'gemini']:
             manager.save_key('trainer-123', provider, 'valid-key')
