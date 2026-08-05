@@ -1,11 +1,9 @@
 """
 Main application routes for dashboard and home pages.
-Requires authentication for dashboard access.
 """
 
 import logging
 from flask import Blueprint, render_template
-from app.auth import login_required
 
 logger = logging.getLogger(__name__)
 
@@ -19,11 +17,14 @@ def index():
 
 
 @main_bp.route('/dashboard', methods=['GET'])
-@login_required
 def dashboard():
     """
     Main dashboard page for session management.
-    Requires authentication.
+
+    The page itself loads without authentication — the auth.js guard
+    redirects to /login client-side if no token is stored, and every
+    data-fetching API call underneath (/api/sessions/*) still enforces
+    @login_required server-side.
 
     Shows:
     - List of training sessions

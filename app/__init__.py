@@ -61,6 +61,14 @@ def create_app(config=None):
     except (ImportError, ModuleNotFoundError):
         logger.warning('Main blueprint not yet implemented')
 
+    # Auth blueprint (login page, register, login API)
+    try:
+        from app.routes.auth import auth_bp
+        app.register_blueprint(auth_bp)
+        logger.info('Registered auth blueprint')
+    except (ImportError, ModuleNotFoundError):
+        logger.warning('Auth blueprint not yet implemented')
+
     # Sessions blueprint
     try:
         from app.routes.sessions import sessions_bp
