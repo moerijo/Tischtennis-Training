@@ -262,3 +262,46 @@ class SharedSession(Base):
             'shared_with_id': self.shared_with_id,
             'created_at': self.created_at.isoformat() if self.created_at else None,
         }
+
+
+class TrainerAPIKey(Base):
+    """
+    Trainer API Key Model.
+    Stores encrypted API keys for trainers to access AI models (Claude, GPT-4, Gemini).
+    """
+    __tablename__ = 'trainer_api_keys'
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    trainer_id = Column(String(36), nullable=False, index=True)
+    provider = Column(String(20), nullable=False)  # 'claude', 'gpt4', 'gemini'
+    api_key_encrypted = Column(Text, nullable=False)
+    is_active = Column(Boolean, default=True)
+    last_used = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
+    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc), nullable=False)
+
+    # Indexes for efficient lookups
+    __table_args__ = (
+        Index('idx_trainer_api_keys_trainer', 'trainer_id'),
+        Index('idx_trainer_api_keys_provider', 'provider'),
+        Index('idx_trainer_api_keys_trainer_provider', 'trainer_id', 'provider'),
+    )
+
+    def to_dict(self, include_key=False):
+        """
+        Convert TrainerAPIKey to dictionary for JSON serialization.
+
+        Args:
+            include_key (bool): If True, include encrypted key. Never include in API responses to clients!
+
+        Returns:
+            dict: Key metadata (without sensitive data by default)
+        """
+        return {
+            'id': self.id,
+            'provider': self.provider,
+            'is_active': self.is_active,
+            'last_used': self.last_used.isoformat() if self.last_used else None,
+            'created_at': self.created_at.isoformat() if self.created_at else None,
+            'api_key_encrypted': self.api_key_encrypted if include_key else None,
+        }
