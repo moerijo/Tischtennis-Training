@@ -44,9 +44,9 @@ class AISessionGenerator:
 
     # Model definitions
     MODELS = {
-        'claude': 'claude-3-5-sonnet-20241022',
-        'gpt4': 'gpt-4-turbo',
-        'gemini': 'gemini-2.0-flash'
+        'claude': 'claude-haiku-4-5-20251001',
+        'gpt4': 'gpt-5.6-luna',
+        'gemini': 'gemini-3-flash-preview'
     }
 
     def __init__(
