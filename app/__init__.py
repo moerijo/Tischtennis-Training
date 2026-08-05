@@ -9,6 +9,7 @@ from flask_cors import CORS
 from dotenv import load_dotenv
 
 from app.config import get_config
+from app.db import db, init_db
 
 # Configure logging
 logging.basicConfig(
@@ -42,6 +43,13 @@ def create_app(config=None):
 
     # Initialize extensions
     CORS(app, origins=app.config['CORS_ORIGINS'])
+
+    # Initialize database
+    db.init_app(app)
+    with app.app_context():
+        # Import models to register them with SQLAlchemy
+        from app import models  # noqa: F401
+        db.create_all()
 
     # Register error handlers
     @app.errorhandler(404)
