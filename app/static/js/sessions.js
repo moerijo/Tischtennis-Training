@@ -15,6 +15,10 @@
  */
 
 // Define the sessionsDashboard Alpine component
+// Registered inside alpine:init: Alpine's CDN bundle starts scanning the
+// DOM synchronously as soon as its own (deferred) script runs, which can
+// race ahead of a sibling <script> that registers this component.
+document.addEventListener('alpine:init', () => {
 Alpine.data('sessionsDashboard', () => ({
     // State
     level: 'beginner',
@@ -365,6 +369,7 @@ Alpine.data('sessionsDashboard', () => ({
         }
     }
 }));
+});
 
 /**
  * Helper function to initialize AI modal HTML

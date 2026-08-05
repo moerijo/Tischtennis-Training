@@ -962,13 +962,14 @@
     <script src="{{ url_for('static', filename='js/auth.js') }}"></script>
     <script>TTAuth.guardPage();</script>
 
+    <!-- AI Modal Script and Sessions Dashboard Script must register their
+         alpine:init listeners before Alpine's own script runs, since
+         Alpine calls Alpine.start() synchronously as soon as it loads
+         if the DOM is already parsed. -->
+    <script src="{{ url_for('static', filename='js/ai_modal.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/sessions.js') }}"></script>
+
     <!-- Alpine.js -->
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3/dist/cdn.min.js"></script>
-
-    <!-- AI Modal Script (Task 14) -->
-    <script src="{{ url_for('static', filename='js/ai_modal.js') }}"></script>
-
-    <!-- Sessions Dashboard Script (Task 15) -->
-    <script src="{{ url_for('static', filename='js/sessions.js') }}"></script>
 </body>
 </html>

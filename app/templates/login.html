@@ -154,10 +154,12 @@
     <!-- Auth Guard & Fetch Wrapper -->
     <script src="{{ url_for('static', filename='js/auth.js') }}"></script>
 
+    <!-- Login Page Script (must register its alpine:init listener before
+         Alpine's own script runs, since Alpine calls Alpine.start()
+         synchronously as soon as it loads if the DOM is already parsed) -->
+    <script src="{{ url_for('static', filename='js/login.js') }}"></script>
+
     <!-- Alpine.js -->
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3/dist/cdn.min.js"></script>
-
-    <!-- Login Page Script -->
-    <script src="{{ url_for('static', filename='js/login.js') }}"></script>
 </body>
 </html>

@@ -7,6 +7,10 @@
  */
 
 // Define the aiModal Alpine component
+// Registered inside alpine:init: Alpine's CDN bundle starts scanning the
+// DOM synchronously as soon as its own (deferred) script runs, which can
+// race ahead of a sibling <script> that registers this component.
+document.addEventListener('alpine:init', () => {
 Alpine.data('aiModal', () => ({
     // State
     isOpen: false,
@@ -303,6 +307,7 @@ Alpine.data('aiModal', () => ({
         return contexts[provider] || 'Unknown';
     }
 }));
+});
 
 /**
  * Helper function to open the AI modal
